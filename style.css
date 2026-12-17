@@ -1,0 +1,599 @@
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #78a7ff;
+  font-family: "Microsoft JhengHei", "Noto Sans TC", "Segoe UI", monospace, sans-serif;
+  color: #ffffff;
+}
+
+#game-canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  image-rendering: pixelated;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Crosshair */
+#crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 20;
+  mix-blend-mode: difference;
+}
+
+#crosshair::before,
+#crosshair::after {
+  content: "";
+  position: absolute;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+#crosshair::before {
+  left: 10px;
+  top: 2px;
+  width: 2px;
+  height: 18px;
+}
+
+#crosshair::after {
+  top: 10px;
+  left: 2px;
+  width: 18px;
+  height: 2px;
+}
+
+/* Underwater / Lava Tint */
+#screen-tint {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+}
+
+#screen-tint.water {
+  background: rgba(28, 78, 185, 0.42);
+}
+
+#screen-tint.lava {
+  background: rgba(220, 72, 16, 0.56);
+}
+
+/* Top Hint */
+#top-hint {
+  position: fixed;
+  top: 12px;
+  right: 14px;
+  z-index: 22;
+  background: rgba(0, 0, 0, 0.48);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  padding: 5px 10px;
+  font-size: 13px;
+  color: #f0f0f0;
+  text-shadow: 1px 1px 0 #000;
+  pointer-events: none;
+}
+
+#mode-badge {
+  color: #7dff78;
+  font-weight: 700;
+}
+
+#mode-badge.creative {
+  color: #6ce5ff;
+}
+
+.hint-sep {
+  opacity: 0.45;
+  margin: 0 4px;
+}
+
+/* F3 Debug HUD */
+#debug-hud {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 25;
+  background: rgba(0, 0, 0, 0.56);
+  padding: 8px 11px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #ffffff;
+  text-shadow: 1px 1px 0 #000;
+  pointer-events: none;
+  white-space: pre;
+}
+
+/* Toast Notifications */
+#toast-area {
+  position: fixed;
+  bottom: 118px;
+  left: 16px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  pointer-events: none;
+}
+
+.toast-msg {
+  background: rgba(0, 0, 0, 0.65);
+  border-left: 3px solid #78e050;
+  padding: 5px 10px;
+  font-size: 13px;
+  color: #fff;
+  text-shadow: 1px 1px 0 #000;
+  animation: toastFade 3.4s ease forwards;
+}
+
+@keyframes toastFade {
+  0% { opacity: 0; transform: translateX(-8px); }
+  10% { opacity: 1; transform: translateX(0); }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Bottom HUD */
+#hud-bottom {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+#item-name-banner {
+  min-height: 22px;
+  margin-bottom: 4px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+#item-name-banner.visible {
+  opacity: 1;
+}
+
+#status-bars {
+  width: 472px;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  padding: 0 2px;
+}
+
+.bar-row {
+  display: flex;
+  gap: 2px;
+}
+
+.heart-icon, .hunger-icon {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+}
+
+#hotbar {
+  display: flex;
+  background: rgba(20, 20, 20, 0.72);
+  border: 3px solid #1e1e1e;
+  box-shadow: inset 0 0 0 2px #5a5a5a, 0 4px 12px rgba(0, 0, 0, 0.45);
+  padding: 3px;
+  gap: 3px;
+}
+
+.hotbar-slot {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  background: rgba(139, 139, 139, 0.48);
+  border: 2px solid;
+  border-color: #373737 #ffffff #ffffff #373737;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hotbar-slot.active {
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 2px #1a1a1a, inset 0 0 0 2px #c8c8c8;
+  background: rgba(175, 175, 175, 0.65);
+  transform: scale(1.06);
+  z-index: 2;
+}
+
+.hotbar-slot canvas.block-icon,
+.inv-slot canvas.block-icon {
+  width: 36px;
+  height: 36px;
+  image-rendering: pixelated;
+}
+
+.slot-key {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.78);
+  text-shadow: 1px 1px 0 #000;
+}
+
+.slot-count {
+  position: absolute;
+  bottom: 1px;
+  right: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 1px 1px 0 #000, -1px 0 0 #000;
+}
+
+/* Overlays */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 18, 24, 0.62);
+  backdrop-filter: blur(2px);
+}
+
+/* Classic Minecraft Menu Panel */
+.menu-box {
+  width: min(560px, 92vw);
+  background: rgba(26, 26, 26, 0.88);
+  border: 4px solid #121212;
+  box-shadow: inset 0 0 0 2px #555555, 0 18px 50px rgba(0, 0, 0, 0.65);
+  padding: 26px 28px 22px;
+  text-align: center;
+}
+
+.mc-title-wrap {
+  position: relative;
+  margin-bottom: 20px;
+}
+
+.mc-logo {
+  margin: 0;
+  font-size: clamp(32px, 6vw, 48px);
+  letter-spacing: 5px;
+  font-weight: 900;
+  color: #c8c8c8;
+  text-shadow:
+    0 3px 0 #7a7a7a,
+    0 6px 0 #3a3a3a,
+    0 9px 14px rgba(0, 0, 0, 0.75);
+}
+
+.mc-subtitle {
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: #8bf25e;
+  text-shadow: 2px 2px 0 #1b3b10;
+}
+
+.mc-splash {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffff55;
+  text-shadow: 2px 2px 0 #3f3f00;
+  animation: splashPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes splashPulse {
+  0%, 100% { transform: scale(1) rotate(-3deg); }
+  50% { transform: scale(1.07) rotate(-3deg); }
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.menu-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* Minecraft Beveled Button */
+.mc-btn {
+  appearance: none;
+  width: 100%;
+  padding: 11px 14px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 2px 2px 0 #2a2a2a;
+  background: linear-gradient(180deg, #868686 0%, #727272 50%, #646464 100%);
+  border: 2px solid #000000;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.42),
+    inset -2px -3px 0 rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: filter 0.08s ease;
+}
+
+.mc-btn:hover {
+  background: linear-gradient(180deg, #798cc2 0%, #6375ab 50%, #55669a 100%);
+  color: #ffffa0;
+}
+
+.mc-btn:active {
+  transform: translateY(1px);
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.mc-btn.primary {
+  background: linear-gradient(180deg, #5da844 0%, #4b8f35 50%, #3d792a 100%);
+  font-size: 18px;
+  padding: 13px 16px;
+}
+
+.mc-btn.primary:hover {
+  background: linear-gradient(180deg, #6ec052 0%, #58a440 50%, #488c33 100%);
+}
+
+.mc-btn.danger:hover {
+  background: linear-gradient(180deg, #b84b4b 0%, #9b3a3a 50%, #822e2e 100%);
+}
+
+.mc-btn.small {
+  padding: 8px 14px;
+  font-size: 14px;
+  width: auto;
+  min-width: 110px;
+}
+
+.controls-card {
+  background: rgba(0, 0, 0, 0.42);
+  border: 2px solid #3c3c3c;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.controls-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #d6d6d6;
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.controls-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  font-size: 12.5px;
+  color: #e2e2e2;
+}
+
+kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  margin-right: 4px;
+  font-family: Consolas, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #fff;
+  background: #3d3d3d;
+  border: 1px solid #151515;
+  box-shadow: inset 1px 1px 0 #6c6c6c;
+}
+
+/* Minecraft GUI Window (Inventory & Chest) */
+.mc-window {
+  width: min(620px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #c6c6c6;
+  color: #3f3f3f;
+  border: 3px solid #000000;
+  box-shadow:
+    inset 3px 3px 0 #ffffff,
+    inset -3px -3px 0 #555555,
+    0 18px 48px rgba(0, 0, 0, 0.65);
+  padding: 16px 18px;
+}
+
+.chest-window {
+  width: min(520px, 92vw);
+}
+
+.mc-window-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 800;
+  margin-bottom: 10px;
+  color: #2f2f2f;
+}
+
+.mc-close-btn {
+  width: 28px;
+  height: 28px;
+  background: #9f9f9f;
+  border: 2px solid #2b2b2b;
+  box-shadow: inset 2px 2px 0 #dedede, inset -2px -2px 0 #646464;
+  font-weight: 800;
+  cursor: pointer;
+  color: #222;
+}
+
+.mc-close-btn:hover {
+  background: #c96d6d;
+  color: #fff;
+}
+
+.inv-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.inv-section-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #444444;
+  margin-bottom: 6px;
+}
+
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 4px;
+}
+
+.inv-slot {
+  position: relative;
+  aspect-ratio: 1;
+  background: #8b8b8b;
+  border: 2px solid;
+  border-color: #373737 #ffffff #ffffff #373737;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.inv-slot:hover {
+  background: #a4a4a4;
+  box-shadow: inset 0 0 0 2px #ffffff;
+}
+
+.inv-slot.selected-target {
+  background: #a9b88e;
+  box-shadow: inset 0 0 0 2px #ffff55;
+}
+
+.inv-slot .slot-tooltip {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(16, 0, 16, 0.94);
+  border: 2px solid #5000ff;
+  color: #ffffff;
+  font-size: 12px;
+  padding: 3px 7px;
+  white-space: nowrap;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.inv-slot:hover .slot-tooltip {
+  display: block;
+}
+
+.craft-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 6px;
+}
+
+.craft-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: #9c9c9c;
+  border: 2px solid;
+  border-color: #efefef #4b4b4b #4b4b4b #efefef;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: #1f1f1f;
+}
+
+.craft-btn:hover:not(:disabled) {
+  background: #b0c29e;
+}
+
+.craft-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+.craft-btn canvas {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.craft-info {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.craft-info strong {
+  font-size: 12.5px;
+}
+
+.inv-hotbar-section {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 2px solid #8a8a8a;
+}
+
+.chest-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+  #status-bars {
+    width: 340px;
+  }
+  .hotbar-slot {
+    width: 36px;
+    height: 36px;
+  }
+  .hotbar-slot canvas.block-icon {
+    width: 26px;
+    height: 26px;
+  }
+  .controls-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minecraft 空島 Skyblock</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Crosshair -->
+  <div id="crosshair" class="hidden" aria-hidden="true"></div>
+
+  <!-- Underwater / Lava Screen Tint -->
+  <div id="screen-tint" class="hidden" aria-hidden="true"></div>
+
+  <!-- F3 Debug HUD -->
+  <div id="debug-hud" class="hidden"></div>
+
+  <!-- Status / Toast Message (e.g. respawn, mode change, saved) -->
+  <div id="toast-area"></div>
+
+  <!-- Top-right minimal quick hint -->
+  <div id="top-hint" class="hidden">
+    <span id="mode-badge">生存模式</span>
+    <span class="hint-sep">|</span>
+    <span>E 背包</span>
+    <span class="hint-sep">|</span>
+    <span>G 切換模式</span>
+    <span class="hint-sep">|</span>
+    <span>ESC 選單</span>
+  </div>
+
+  <!-- Bottom HUD: Hearts, Block Name, Hotbar -->
+  <div id="hud-bottom" class="hidden">
+    <div id="item-name-banner"></div>
+    <div id="status-bars">
+      <div id="hearts-bar" class="bar-row"></div>
+      <div id="hunger-bar" class="bar-row"></div>
+    </div>
+    <div id="hotbar"></div>
+  </div>
+
+  <!-- Title / Pause Overlay -->
+  <div id="menu-overlay" class="overlay">
+    <div class="mc-panel menu-box">
+      <div class="mc-title-wrap">
+        <h1 class="mc-logo">MINECRAFT</h1>
+        <div class="mc-subtitle">SKYBLOCK 空島生存</div>
+        <div class="mc-splash">網頁即開！原味方塊！</div>
+      </div>
+
+      <div class="menu-buttons">
+        <button id="btn-play" class="mc-btn primary">進入空島</button>
+        <div class="menu-row-2">
+          <button id="btn-mode" class="mc-btn">模式：生存</button>
+          <button id="btn-time" class="mc-btn">時間：白天</button>
+        </div>
+        <div class="menu-row-2">
+          <button id="btn-sound" class="mc-btn">音效：開</button>
+          <button id="btn-reset" class="mc-btn danger">重置空島</button>
+        </div>
+      </div>
+
+      <div class="controls-card">
+        <div class="controls-title">操作方式（與 Minecraft 相同）</div>
+        <div class="controls-grid">
+          <div><kbd>W A S D</kbd> 移動</div>
+          <div><kbd>滑鼠</kbd> 轉動視角</div>
+          <div><kbd>Space</kbd> 跳躍 / 創造連按飛行</div>
+          <div><kbd>Shift</kbd> 潛行（防掉落邊緣）</div>
+          <div><kbd>Ctrl</kbd> 疾跑</div>
+          <div><kbd>左鍵</kbd> 破壞方塊</div>
+          <div><kbd>右鍵</kbd> 放置方塊 / 開箱子</div>
+          <div><kbd>中鍵</kbd> 吸取方塊</div>
+          <div><kbd>1-9</kbd> / <kbd>滾輪</kbd> 切換快捷欄</div>
+          <div><kbd>E</kbd> 背包與簡易合成</div>
+          <div><kbd>G</kbd> 切換生存 / 創造</div>
+          <div><kbd>F3</kbd> 座標與除錯資訊</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventory / Crafting / Creative Picker Modal (E) -->
+  <div id="inventory-overlay" class="overlay hidden">
+    <div class="mc-window inventory-window">
+      <div class="mc-window-header">
+        <span id="inv-title">背包與方塊庫</span>
+        <button id="btn-close-inv" class="mc-close-btn" title="關閉 (E / ESC)">✕</button>
+      </div>
+
+      <div class="inv-sections">
+        <div class="inv-section">
+          <div class="inv-section-label" id="inv-palette-label">所有方塊（點擊放入選中快捷欄）</div>
+          <div id="inv-grid" class="slot-grid"></div>
+        </div>
+
+        <div class="inv-section" id="crafting-section">
+          <div class="inv-section-label">簡易合成（點擊合成）</div>
+          <div id="craft-list" class="craft-list"></div>
+        </div>
+      </div>
+
+      <div class="inv-hotbar-section">
+        <div class="inv-section-label">快捷欄（點擊切換目標格）</div>
+        <div id="inv-hotbar-mirror" class="slot-grid hotbar-mirror"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chest Modal (Right-click on Chest) -->
+  <div id="chest-overlay" class="overlay hidden">
+    <div class="mc-window chest-window">
+      <div class="mc-window-header">
+        <span>空島初始儲物箱</span>
+        <button id="btn-close-chest" class="mc-close-btn" title="關閉 (E / ESC)">✕</button>
+      </div>
+      <div class="inv-section-label">點擊物品即可收入快捷欄（或點下方「全部拿取」）</div>
+      <div id="chest-grid" class="slot-grid chest-grid"></div>
+      <div class="chest-actions">
+        <button id="btn-take-all" class="mc-btn small">全部拿取</button>
+        <button id="btn-chest-done" class="mc-btn small">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts loaded in classic order so file:// double-click works with zero server -->
+  <script src="js/math.js"></script>
+  <script src="js/blocks.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
